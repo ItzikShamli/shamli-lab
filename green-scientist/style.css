@@ -242,3 +242,11 @@ canvas.kaleido { display: block; width: 100%; max-width: 520px; height: auto; ma
 .cond-lists > div { background: #f7fbf8; border-radius: 14px; padding: 10px; min-height: 80px; }
 .cond-yes, .cond-no { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 @media (max-width: 460px) { .cond-lists { grid-template-columns: 1fr; } }
+
+/* v1.3: the class logo on every page */
+.brand { display: flex; justify-content: center; align-items: center; background: #fff; padding: calc(6px + var(--safe-t)) 12px 6px; border-bottom: 1px solid var(--line); }
+.brand img { height: 46px; width: auto; display: block; }
+@media (min-width: 700px) { .brand img { height: 54px; } }
+.brand-hero { background: #fff; border-radius: var(--radius); padding: 10px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.06); display: flex; justify-content: center; }
+.brand-hero img { width: 100%; max-width: 520px; height: auto; display: block; }
+@media (orientation: landscape) and (max-height: 820px) { .brand-hero img { max-width: 380px; } }
