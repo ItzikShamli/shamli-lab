@@ -7,7 +7,7 @@
   'use strict';
 
   // Keep in sync with CACHE_VERSION in sw.js (tests check this).
-  const VERSION = '1.2.0';
+  const VERSION = '1.3.0';
   const STORE = 'green-scientist:v1';
 
   const modules = [];
@@ -134,6 +134,11 @@
       h('h1', null, title)
     );
     const main = h('main', { class: 'content' });
+    // The class logo on every page (a big one on the home page, a strip everywhere else).
+    if (backHash != null) {
+      root.appendChild(h('a', { class: 'brand', href: '#/', 'aria-label': 'המדען הירוק: חוגים וסדנאות מדע וסביבה' },
+        h('img', { src: 'img/logo-title.png', alt: 'המדען הירוק: חוגים וסדנאות מדע וסביבה' })));
+    }
     root.appendChild(head);
     root.appendChild(main);
     window.scrollTo(0, 0);
@@ -168,6 +173,8 @@
   // ---------- Home: pick a module ----------
   function renderHome() {
     const main = page('המדען הירוק', null);
+    main.appendChild(h('div', { class: 'brand-hero' },
+      h('img', { src: 'img/logo.jpg', alt: 'המדען הירוק: חוגים וסדנאות מדע וסביבה' })));
     main.appendChild(h('p', { class: 'lead' },
       'כל שבוע בחוג לומדים משהו חדש. בחרו את המפגש, ותגלו יחד מה למדנו: קוראים, משחקים, עונים על חידון ועושים ניסויים בבית.'));
     const grid = h('div', { class: 'module-grid' });
