@@ -2,7 +2,7 @@
  * IMPORTANT: bump CACHE_VERSION on every release (and VERSION in engine.js to match),
  * and list every new module file in FILES.
  */
-const CACHE_VERSION = '1.3.0';
+const CACHE_VERSION = '1.4.0';
 const CACHE_NAME = 'green-scientist-' + CACHE_VERSION;
 const PHOTOS = 'green-scientist-photos'; // NASA photos, kept across versions
 
@@ -15,6 +15,7 @@ const FILES = [
   './sims-2.js',
   './sims-3.js',
   './sims-4.js',
+  './sims-5.js',
   './modules/01-space-mars.js',
   './modules/02-newton-boomerang.js',
   './modules/03-dry-ice.js',
@@ -22,6 +23,7 @@ const FILES = [
   './modules/05-vacuum.js',
   './modules/06-circuit.js',
   './modules/07-hovercraft.js',
+  './modules/08-lightning.js',
   './img/logo.jpg',
   './img/logo-title.png',
   './manifest.webmanifest',
