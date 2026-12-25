@@ -102,6 +102,7 @@ Each game is its own small app in its own folder. Don't make one big game that d
   5. Vacuum (air pressure, vacuum and low pressure, candle in a jar, plunger, lungs, Venturi ping-pong cannon, straw challenge, astronaut suit)
   6. Electric circuit (atoms, nucleus and electrons, electricity as electrons moving from crowded to less crowded, closed and open circuits, bulb and buzzer, conductors and insulators, safety)
   7. Hovercraft (air cushion, lift fan and thrust fan, friction, Newton's third law again, the CD hovercraft from class)
+  8. Lightning and thunder (static electricity in clouds, discharge, thunder, flash-to-bang counting, tallest object and lightning rods, storm safety, plasma ball, the tangled-pipes game from class)
 - The class logo (המדען הירוק – חוגים וסדנאות מדע וסביבה) is shown on every page: the full logo on the lab's home page, and a logo strip above the header on every other page (tapping it goes home). Files: `green-scientist/img/`.
 - Modules link to each other where it fits (Mars has dry ice at its poles; Newton also studied light; plants use CO₂ and light).
 - **Adding next week's class:** copy a file in `green-scientist/modules/`, change the content (new simulations go in a new `sims-N.js`), add its `<script>` line to `green-scientist/index.html` and its path to `FILES` in `green-scientist/sw.js`, bump the version (`engine.js` + `sw.js`), then run `node tests/green-scientist.test.js`.
