@@ -94,6 +94,24 @@ modules.forEach((m) => {
   });
 });
 
+test('science map: every link joins two real classes through a known idea, and every class is on the map', () => {
+  const sb = { GS: {} };
+  vm.createContext(sb);
+  vm.runInContext(fs.readFileSync(path.join(dir, 'connections.js'), 'utf8'), sb);
+  const ids = new Set(modules.map((m) => m.id));
+  const ideas = new Set(sb.GS.ideas.map((i) => i.id));
+  const seenPairs = new Set();
+  sb.GS.links.forEach((l) => {
+    assert.ok(ids.has(l.a) && ids.has(l.b) && l.a !== l.b, 'bad link ' + l.a + ' ↔ ' + l.b);
+    assert.ok(ideas.has(l.idea), 'unknown idea ' + l.idea);
+    assert.ok(l.text && l.text.length > 20, 'link needs an explanation');
+    const key = [l.a, l.b].sort().join('|') + '|' + l.idea;
+    assert.ok(!seenPairs.has(key), 'duplicate link ' + key); seenPairs.add(key);
+  });
+  modules.forEach((m) => assert.ok(sb.GS.links.some((l) => l.a === m.id || l.b === m.id), m.id + ' has no links on the map'));
+  sb.GS.ideas.forEach((i) => assert.ok(sb.GS.links.some((l) => l.idea === i.id), 'idea with no links: ' + i.id));
+});
+
 test('version matches the service worker, and every file is cached for offline', () => {
   const eng = fs.readFileSync(path.join(dir, 'engine.js'), 'utf8').match(/const VERSION = '([^']+)'/)[1];
   const swSrc = fs.readFileSync(path.join(dir, 'sw.js'), 'utf8');

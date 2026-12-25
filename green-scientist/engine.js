@@ -7,7 +7,7 @@
   'use strict';
 
   // Keep in sync with CACHE_VERSION in sw.js (tests check this).
-  const VERSION = '1.4.0';
+  const VERSION = '1.5.0';
   const STORE = 'green-scientist:v1';
 
   const modules = [];
@@ -153,6 +153,28 @@
     const r = best / n;
     return r >= 0.9 ? 3 : r >= 0.7 ? 2 : r > 0 ? 1 : 0;
   }
+  // ---------- 🛂 Passport stamps ----------
+  // A class earns a stamp when: all learn cards were read, the quiz has at least 2 stars,
+  // and at least one home experiment was marked as done.
+  function stampStatus(m) {
+    const p = mp(m.id);
+    const st = { learn: !!p.seen.learn, quiz: quizStars(m) >= 2, home: Object.keys(p.home).some((k) => p.home[k]) };
+    st.earned = st.learn && st.quiz && st.home;
+    return st;
+  }
+  function checkStamp(m) {
+    const p = mp(m.id);
+    if (p.stamp || !stampStatus(m).earned) return;
+    p.stamp = Date.now(); save();
+    setTimeout(() => { celebrate(); toast('🛂 חותמת חדשה בדרכון המדען: ' + m.title + '!', 'good'); }, 1200);
+  }
+  function linksFor(id) {
+    return (GS.links || []).filter((l) => l.a === id || l.b === id)
+      .map((l) => ({ l, other: moduleById(l.a === id ? l.b : l.a), idea: (GS.ideas || []).find((i) => i.id === l.idea) }))
+      .filter((x) => x.other && x.idea);
+  }
+  function shortTitle(m) { return m.title.split(':')[0]; }
+
   function moduleProgress(m) {
     const p = mp(m.id);
     let done = 0;
@@ -175,13 +197,19 @@
     const main = page('המדען הירוק', null);
     main.appendChild(h('div', { class: 'brand-hero' },
       h('img', { src: 'img/logo.jpg', alt: 'המדען הירוק: חוגים וסדנאות מדע וסביבה' })));
+    const stamps = modules.filter((m) => mp(m.id).stamp).length;
+    main.appendChild(h('div', { class: 'home-nav' },
+      h('a', { class: 'nav-card', href: '#/passport' }, h('span', { class: 'nc-e' }, '🛂'),
+        h('span', { class: 'nc-body' }, h('span', { class: 'nc-t' }, 'הדרכון שלי'), h('span', { class: 'nc-s' }, stamps + ' מתוך ' + modules.length + ' חותמות'))),
+      h('a', { class: 'nav-card', href: '#/map' }, h('span', { class: 'nc-e' }, '🗺️'),
+        h('span', { class: 'nc-body' }, h('span', { class: 'nc-t' }, 'מפת המדע'), h('span', { class: 'nc-s' }, 'איך המפגשים מתחברים')))));
     main.appendChild(h('p', { class: 'lead' },
       'כל שבוע בחוג לומדים משהו חדש. בחרו את המפגש, ותגלו יחד מה למדנו: קוראים, משחקים, עונים על חידון ועושים ניסויים בבית.'));
     const grid = h('div', { class: 'module-grid' });
     sortedModules().forEach((m) => {
       const pr = moduleProgress(m);
       grid.appendChild(h('a', { class: 'module-card', href: '#/m/' + m.id, style: '--c:' + (m.color || '#2f9e4d') },
-        h('div', { class: 'mc-emoji' }, m.emoji),
+        h('div', { class: 'mc-emoji' }, m.emoji, mp(m.id).stamp ? h('span', { class: 'mc-stamp', title: 'יש חותמת' }, '🛂') : null),
         h('div', { class: 'mc-body' },
           h('div', { class: 'mc-week' }, 'מפגש ' + m.week),
           h('div', { class: 'mc-title' }, m.title),
@@ -204,6 +232,11 @@
       m.summary ? h('p', { class: 'hero-summary' }, fmt(m.summary)) : null,
       m.keyWords ? h('div', { class: 'chips' }, m.keyWords.map((k) => h('span', { class: 'chip' }, k))) : null
     ));
+    const st = stampStatus(m);
+    const tick = (t, ok) => h('span', { class: 'ss-item' + (ok ? ' ok' : '') }, (ok ? '✓ ' : '○ ') + t);
+    main.appendChild(h('a', { class: 'stamp-strip' + (mp(m.id).stamp ? ' earned' : ''), href: '#/passport' },
+      mp(m.id).stamp ? h('span', null, '🛂 יש לכם חותמת על המפגש הזה בדרכון!')
+        : [h('span', { class: 'ss-title' }, '🛂 לחותמת בדרכון:'), tick('כל הכרטיסים', st.learn), tick('2 כוכבים בחידון', st.quiz), tick('ניסוי אחד בבית', st.home)]));
     const grid = h('div', { class: 'section-grid' });
     SECTIONS.forEach((s) => {
       if (!hasSection(m, s.id)) return;
@@ -215,6 +248,12 @@
       ));
     });
     main.appendChild(grid);
+    const rel = linksFor(m.id);
+    if (rel.length) {
+      main.appendChild(h('div', { class: 'related' },
+        h('h3', null, '🔗 המפגש הזה קשור גם ל…'),
+        h('div', { class: 'chips' }, rel.map((x) => h('a', { class: 'chip rel-chip', href: '#/map/' + m.id }, x.idea.e + ' ' + x.other.emoji + ' ' + shortTitle(x.other))))));
+    }
   }
   function hasSection(m, sid) {
     const k = { learn: 'learn', play: 'games', quiz: 'quiz', home: 'home', enrich: 'enrich', talk: 'talk' }[sid];
@@ -267,7 +306,7 @@
     main.appendChild(h('div', { class: 'pager-nav' }, prev, dots, next));
     function go(n) {
       if (n >= m.learn.length) {
-        mp(m.id).seen.learn = true; save(); celebrate();
+        mp(m.id).seen.learn = true; save(); celebrate(); checkStamp(m);
         toast('כל הכבוד! סיימתם את כל הכרטיסים 🎉', 'good');
         location.hash = '#/m/' + m.id;
         return;
@@ -470,6 +509,7 @@
       const p = mp(m.id);
       const isBest = score > p.quizBest;
       if (isBest) { p.quizBest = score; save(); }
+      checkStamp(m);
       const stars = quizStars(m);
       celebrate();
       wrap.appendChild(h('div', { class: 'card result' },
@@ -503,6 +543,7 @@
       );
       const check = h('button', { class: 'btn ' + (p.home[a.id] ? 'done' : 'ghost'), onclick: () => {
         p.home[a.id] = !p.home[a.id]; save();
+        if (p.home[a.id]) checkStamp(m);
         check.className = 'btn ' + (p.home[a.id] ? 'done' : 'ghost');
         check.textContent = p.home[a.id] ? '✓ עשינו את זה' : 'סמנו שעשינו';
         if (p.home[a.id]) { celebrate(); toast('איזה מדענים! 🧪', 'good'); }
@@ -528,9 +569,148 @@
     mp(m.id).seen.talk = true; save();
   }
 
+  // ---------- 🛂 The scientist passport ----------
+  function stampSVG(m, t) {
+    const rot = ((m.week * 37) % 24) - 12;
+    const d = new Date(t).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' });
+    const c = m.color || '#2f9e4d', title = shortTitle(m);
+    return '<svg viewBox="0 0 200 200" class="stamp-svg" style="transform:rotate(' + rot + 'deg)" role="img" aria-label="' + esc(m.title) + '">' +
+      '<circle cx="100" cy="100" r="90" fill="#fff" stroke="' + c + '" stroke-width="7"/>' +
+      '<circle cx="100" cy="100" r="77" fill="' + c + '" fill-opacity=".09" stroke="' + c + '" stroke-width="2" stroke-dasharray="5 4"/>' +
+      '<text x="100" y="50" text-anchor="middle" font-size="17" font-weight="800" fill="' + c + '">מפגש ' + m.week + '</text>' +
+      '<text x="100" y="114" text-anchor="middle" font-size="56">' + m.emoji + '</text>' +
+      '<text x="100" y="148" text-anchor="middle" font-size="' + (title.length > 10 ? 14 : 17) + '" font-weight="800" fill="' + c + '">' + esc(title) + '</text>' +
+      '<text x="100" y="168" text-anchor="middle" font-size="12" fill="' + c + '">' + d + '</text></svg>';
+  }
+
+  function renderPassport() {
+    const main = page('🛂 דרכון המדען', '#/');
+    const mods = sortedModules();
+    const earnedMods = mods.filter((m) => mp(m.id).stamp);
+    const all = earnedMods.length === mods.length;
+    const certName = h('span', { class: 'cert-name' }, prog.name || 'המדען/ית שלנו');
+    const nameIn = h('input', { class: 'pp-name', placeholder: 'שם המדען/ית ✏️', maxlength: '30', 'aria-label': 'שם המדען' });
+    nameIn.value = prog.name || '';
+    nameIn.addEventListener('input', () => { prog.name = nameIn.value.trim(); save(); certName.textContent = prog.name || 'המדען/ית שלנו'; });
+    main.appendChild(h('div', { class: 'card passport-cover' },
+      h('img', { class: 'pp-logo', src: 'img/logo-title.png', alt: 'המדען הירוק' }),
+      h('h2', null, 'דרכון מדען'),
+      nameIn,
+      h('p', { class: 'pp-count' }, earnedMods.length + ' מתוך ' + mods.length + ' חותמות'),
+      h('div', { class: 'bar' }, h('span', { style: 'width:' + Math.round(earnedMods.length / mods.length * 100) + '%' }))));
+    main.appendChild(h('p', { class: 'lead no-print' }, 'על כל מפגש מקבלים חותמת כש: קוראים את כל הכרטיסים 📖, מקבלים לפחות 2 כוכבים בחידון ❓, ועושים ניסוי אחד בבית 🏠.'));
+    const grid = h('div', { class: 'stamps' });
+    mods.forEach((m) => {
+      const p = mp(m.id), st = stampStatus(m);
+      if (p.stamp) {
+        grid.appendChild(h('a', { class: 'stamp-cell', href: '#/m/' + m.id, html: stampSVG(m, p.stamp) }));
+      } else {
+        const t = (e, ok, label) => h('span', { class: 'se-check' + (ok ? ' ok' : ''), title: label }, e + (ok ? '✓' : ''));
+        grid.appendChild(h('a', { class: 'stamp-cell empty', href: '#/m/' + m.id },
+          h('span', { class: 'se-emoji' }, m.emoji),
+          h('span', { class: 'se-title' }, 'מפגש ' + m.week + ': ' + shortTitle(m)),
+          h('span', { class: 'se-checks' }, t('📖', st.learn, 'כל הכרטיסים'), t('❓', st.quiz, '2 כוכבים בחידון'), t('🏠', st.home, 'ניסוי בבית'))));
+      }
+    });
+    main.appendChild(grid);
+    const today = new Date().toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
+    main.appendChild(h('div', { class: 'card certificate' + (all ? '' : ' print-only') },
+      h('img', { class: 'cert-logo', src: 'img/logo.jpg', alt: 'המדען הירוק' }),
+      h('h2', null, '🏆 תעודת מדען 🏆'),
+      h('p', { class: 'cert-to' }, 'מוענקת ל', certName),
+      h('p', null, 'על סקרנות, ניסויים ולמידה בחוג המדען הירוק'),
+      h('div', { class: 'cert-list' }, earnedMods.map((m) => h('span', { class: 'chip' }, m.emoji + ' ' + shortTitle(m)))),
+      h('p', { class: 'cert-date' }, today)));
+    main.appendChild(h('div', { class: 'row-btns no-print' },
+      h('button', { class: 'btn primary', onclick: () => window.print() }, all ? '🖨️ הדפסת תעודת המדען' : '🖨️ הדפסת הדרכון')));
+    if (all) setTimeout(celebrate, 300);
+  }
+
+  // ---------- 🗺️ The science map ----------
+  function renderMap(focusId) {
+    const main = page('🗺️ מפת המדע', '#/');
+    main.appendChild(h('p', { class: 'lead' }, 'כל המפגשים בחוג מתחברים זה לזה! לחצו על מפגש כדי לראות עם מי הוא קשור, בחרו רעיון גדול, או לחצו על סמל באמצע קו.'));
+    const ideas = GS.ideas || [], links = GS.links || [];
+    const mods = sortedModules();
+    let idea = null, focus = focusId && moduleById(focusId) ? focusId : null, selLink = null;
+    const chips = h('div', { class: 'idea-chips' });
+    const wrap = h('div', { class: 'map-wrap' });
+    const panel = h('div', { class: 'card map-panel' });
+    main.appendChild(chips); main.appendChild(wrap); main.appendChild(panel);
+    const C = 300, R = 215, pos = {};
+    mods.forEach((m, i) => { const a = -Math.PI / 2 - i * 2 * Math.PI / mods.length; pos[m.id] = [C + R * Math.cos(a), C + R * Math.sin(a)]; });
+    const NS = 'http://www.w3.org/2000/svg';
+    const sv = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+    const tx = (parent, x, y, str, attrs) => { const t = sv('text', Object.assign({ x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, attrs || {}), parent); t.textContent = str; return t; };
+    function draw() {
+      chips.innerHTML = '';
+      chips.appendChild(h('button', { class: 'seg-btn' + (!idea ? ' on' : ''), onclick: () => { idea = null; selLink = null; draw(); } }, '✨ הכול'));
+      ideas.forEach((i) => chips.appendChild(h('button', { class: 'seg-btn' + (idea === i.id ? ' on' : ''), style: idea === i.id ? 'background:' + i.color : '', onclick: () => { idea = i.id; selLink = null; draw(); } }, i.e + ' ' + i.name)));
+      wrap.innerHTML = '';
+      const svg = sv('svg', { viewBox: '0 0 600 600', class: 'map-svg' });
+      sv('rect', { x: 0, y: 0, width: 600, height: 600, rx: 24, fill: '#f7fbf8' }, svg);
+      const shown = links.filter((l) => (!idea || l.idea === idea) && pos[l.a] && pos[l.b]);
+      shown.forEach((l) => {
+        const I = ideas.find((x) => x.id === l.idea), a = pos[l.a], b = pos[l.b];
+        const hot = selLink === l || (focus && (l.a === focus || l.b === focus));
+        const dim = (focus && !hot) || (selLink && selLink !== l);
+        // curve slightly so parallel lines don't overlap
+        const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+        const qx = mx + (C - mx) * 0.25, qy = my + (C - my) * 0.25;
+        sv('path', { d: 'M' + a[0] + ' ' + a[1] + ' Q' + qx + ' ' + qy + ' ' + b[0] + ' ' + b[1], fill: 'none', stroke: I.color, 'stroke-width': hot ? 8 : 5, 'stroke-linecap': 'round', opacity: dim ? 0.12 : hot ? 1 : 0.6 }, svg);
+        const px = 0.25 * a[0] + 0.5 * qx + 0.25 * b[0], py = 0.25 * a[1] + 0.5 * qy + 0.25 * b[1];
+        const g = sv('g', { class: 'tap', opacity: dim ? 0.25 : 1 }, svg);
+        sv('circle', { cx: px, cy: py, r: 17, fill: '#fff', stroke: I.color, 'stroke-width': 3 }, g);
+        tx(g, px, py + 1, I.e, { 'font-size': 17 });
+        g.addEventListener('click', () => { selLink = l; focus = null; draw(); });
+      });
+      mods.forEach((m) => {
+        const [x, y] = pos[m.id];
+        const g = sv('g', { class: 'tap' }, svg);
+        const on = focus === m.id || (selLink && (selLink.a === m.id || selLink.b === m.id));
+        sv('circle', { cx: x, cy: y, r: 50, fill: '#fff', stroke: m.color || '#2f9e4d', 'stroke-width': on ? 8 : 4 }, g);
+        tx(g, x, y - 10, m.emoji, { 'font-size': 34 });
+        tx(g, x, y + 24, shortTitle(m), { 'font-size': shortTitle(m).length > 9 ? 11 : 13, 'font-weight': 800, fill: '#23324a' });
+        if (mp(m.id).stamp) tx(g, x + 38, y - 38, '🛂', { 'font-size': 18 });
+        g.addEventListener('click', () => { focus = m.id; selLink = null; draw(); });
+      });
+      wrap.appendChild(svg);
+      // the explanation panel
+      panel.innerHTML = '';
+      const linkItem = (l) => {
+        const I = ideas.find((x) => x.id === l.idea), A = moduleById(l.a), B = moduleById(l.b);
+        return h('div', { class: 'map-link' },
+          h('div', { class: 'ml-head', style: 'color:' + I.color }, I.e + ' ' + I.name),
+          h('div', { class: 'ml-mods' }, h('a', { href: '#/m/' + A.id }, A.emoji + ' ' + shortTitle(A)), ' ⟷ ', h('a', { href: '#/m/' + B.id }, B.emoji + ' ' + shortTitle(B))),
+          h('p', null, fmt(l.text)));
+      };
+      if (selLink) {
+        panel.appendChild(linkItem(selLink));
+      } else if (focus) {
+        const m = moduleById(focus);
+        const its = linksFor(focus).filter((x) => !idea || x.l.idea === idea);
+        panel.appendChild(h('h2', null, m.emoji + ' ' + m.title));
+        if (!its.length) panel.appendChild(h('p', { class: 'hint' }, 'אין קשרים מהסוג הזה. בחרו "הכול".'));
+        its.forEach((x) => panel.appendChild(linkItem(x.l)));
+        panel.appendChild(h('a', { class: 'btn primary', href: '#/m/' + m.id }, 'פותחים את המפגש ←'));
+      } else if (idea) {
+        const I = ideas.find((x) => x.id === idea);
+        panel.appendChild(h('h2', null, I.e + ' ' + I.name));
+        shown.forEach((l) => panel.appendChild(linkItem(l)));
+      } else {
+        panel.appendChild(h('h2', null, '🧩 רעיונות גדולים'));
+        panel.appendChild(h('p', null, 'מדענים אוהבים לגלות שדברים שונים מתחברים. הנה הרעיונות הגדולים שחוזרים במפגשים:'));
+        panel.appendChild(h('div', { class: 'chips' }, ideas.map((i) => h('span', { class: 'chip', style: 'border:2px solid ' + i.color }, i.e + ' ' + i.name + ' · ' + links.filter((l) => l.idea === i.id).length))));
+      }
+    }
+    draw();
+  }
+
   // ---------- Routing ----------
   function route() {
     const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+    if (parts[0] === 'passport') { renderPassport(); return; }
+    if (parts[0] === 'map') { renderMap(parts[1]); return; }
     if (parts[0] === 'm') {
       const m = moduleById(parts[1]);
       if (!m) { renderHome(); return; }
