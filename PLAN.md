@@ -13,7 +13,8 @@ shamli-lab/
 │   └── modules/            ← one file per weekly class
 └── learning-lab/
     ├── index.html          ← list of learning games
-    └── fun-with-math/      ← the first game
+    ├── fun-with-math/      ← the first game
+    └── fun-with-english/   ← English words for both kids (levels, not users)
 ```
 
 Each game is its own small app in its own folder. Don't make one big game that does everything.
@@ -108,3 +109,20 @@ Each game is its own small app in its own folder. Don't make one big game that d
 - The class logo (המדען הירוק – חוגים וסדנאות מדע וסביבה) is shown on every page: the full logo on the lab's home page, and a logo strip above the header on every other page (tapping it goes home). Files: `green-scientist/img/`.
 - Modules link to each other where it fits (Mars has dry ice at its poles; Newton also studied light; plants use CO₂ and light).
 - **Adding next week's class:** copy a file in `green-scientist/modules/`, change the content (new simulations go in a new `sims-N.js`), add its `<script>` line to `green-scientist/index.html` and its path to `FILES` in `green-scientist/sw.js`, bump the version (`engine.js` + `sw.js`), then run `node tests/green-scientist.test.js`.
+
+
+## Third game: Fun With English (`learning-lab/fun-with-english/`)
+Link: https://itzikshamli.github.io/shamli-lab/learning-lab/fun-with-english/
+
+- **For:** both kids (5.5 and 3.5), one game, **no users**. Pick a level: 🐣 Little or 🦁 Big. Each level keeps its own word memory.
+- **Voice:** English only (the iPad's English voices are good). Grown-up screen in English, with Hebrew meanings of each word.
+- **What makes it stick:**
+  - Listen first: hear the word, show you understood by tapping. Body words say "touch your nose!", actions say "jump! can you jump?" (the kids move).
+  - **Spaced repetition:** each word has a box 0–5. Right on a due day → up one box, next review after 0/1/2/4/8/16 days. Wrong → down two boxes, back tomorrow. Box 2+ = learned, box 4+ = ⭐.
+  - **The house** (shared by both kids): 6 rooms (bedroom, bathroom, playroom, kitchen, living room, yard). Learned words appear in their room; tap to hear them. No coins: the house is the reward.
+  - **Short sessions:** ~9 rounds (Little) / ~13 (Big), then "see you tomorrow". Grown-ups can set short/normal/long.
+  - **Say it (🎤):** after meeting a word, and in "What is this?" rounds, the child records 2 seconds, hears their own voice, then the model voice. Nothing is saved or sent. Can be turned off.
+- **Little:** 55 words, 2 pictures, 2–3 new words a session.
+- **Big:** +50 words (actions acted out by a bunny, in/on/under the box, hot/cold, more colors, numbers to 10, feelings, clothes), 3 pictures, 3 new words a session. Little-level words are **quick-checked** first: right the first time = known, not taught. Phrase rounds once parts are learned: "Touch the blue balloon", "Show me three apples", "Show me two red stars".
+- **Code:** `logic.js` (words, levels, grading, session builder; tested in `tests/fun-with-english.test.js`), `app.js` (screens, voice, mic, house). Adding words: add a line in `logic.js` in teaching order (`T(room, level, id, hebrew, emoji)`), bump the version in `app.js` and `sw.js`, run the tests.
+- v1.0.0: first version.
