@@ -2,7 +2,7 @@
  * IMPORTANT: bump CACHE_VERSION on every release (and VERSION in engine.js to match),
  * and list every new module file in FILES.
  */
-const CACHE_VERSION = '1.4.0';
+const CACHE_VERSION = '1.5.0';
 const CACHE_NAME = 'green-scientist-' + CACHE_VERSION;
 const PHOTOS = 'green-scientist-photos'; // NASA photos, kept across versions
 
@@ -24,6 +24,7 @@ const FILES = [
   './modules/06-circuit.js',
   './modules/07-hovercraft.js',
   './modules/08-lightning.js',
+  './connections.js',
   './img/logo.jpg',
   './img/logo-title.png',
   './manifest.webmanifest',
