@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Fun With English</title>
+  <meta name="theme-color" content="#ffb84d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="English">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 1. Start: one big play button (unlocks sound and voice on iPad) -->
+  <section id="screen-start" class="screen active">
+    <div class="start-house" aria-hidden="true">🏠</div>
+    <button id="btn-start" class="big-play" aria-label="Play">▶</button>
+  </section>
+
+  <!-- 2. Pick a level, or visit the house -->
+  <section id="screen-home" class="screen">
+    <div class="level-row">
+      <button class="level-card" data-level="little" aria-label="Little">
+        <span class="level-pic">🐣</span>
+        <span class="level-dots" id="dots-little"></span>
+      </button>
+      <button class="level-card big" data-level="big" aria-label="Big">
+        <span class="level-pic">🦁</span>
+        <span class="level-dots" id="dots-big"></span>
+      </button>
+    </div>
+    <button id="btn-house" class="house-btn" aria-label="Our house"><span>🏠</span><span id="house-count" class="house-count"></span></button>
+    <button id="btn-parent" class="corner-btn" aria-label="Grown-ups">⚙️</button>
+  </section>
+
+  <!-- 3. Playing -->
+  <section id="screen-play" class="screen">
+    <div class="topbar">
+      <button id="btn-stop" class="round-btn" aria-label="Stop">✖</button>
+      <div id="progress" class="progress"></div>
+      <button id="btn-say" class="round-btn speaker" aria-label="Say it again">🔊</button>
+    </div>
+    <div id="stage" class="stage"></div>
+    <div id="controls" class="controls"></div>
+  </section>
+
+  <!-- 4. End of the session -->
+  <section id="screen-end" class="screen">
+    <div class="end-sun" aria-hidden="true">🌟</div>
+    <div id="end-words" class="end-words"></div>
+    <div class="end-buttons">
+      <button id="btn-end-house" class="pill-btn gold" aria-label="Our house">🏠</button>
+      <button id="btn-end-again" class="pill-btn small" aria-label="Play again">🔁</button>
+    </div>
+  </section>
+
+  <!-- 5. The house -->
+  <section id="screen-house" class="screen">
+    <div class="topbar">
+      <button id="btn-house-back" class="round-btn" aria-label="Back">⬅️</button>
+      <div class="house-title" aria-hidden="true">🏠</div>
+      <span class="round-btn ghost"></span>
+    </div>
+    <div class="house">
+      <div class="roof"><span class="chimney"></span></div>
+      <div id="house-rooms" class="house-rooms"></div>
+    </div>
+  </section>
+
+  <!-- 6. One room -->
+  <section id="screen-room" class="screen">
+    <div class="topbar">
+      <button id="btn-room-back" class="round-btn" aria-label="Back">⬅️</button>
+      <div id="room-title" class="room-title"></div>
+      <span class="round-btn ghost"></span>
+    </div>
+    <div id="room-grid" class="room-grid"></div>
+  </section>
+
+  <!-- 7. Grown-up gate -->
+  <section id="screen-gate" class="screen">
+    <div class="gate-box">
+      <div class="gate-title">Grown-ups only</div>
+      <div id="gate-q" class="gate-q"></div>
+      <div id="gate-display" class="gate-display"></div>
+      <div id="gate-pad" class="gate-pad"></div>
+      <button id="btn-gate-cancel" class="text-btn">Cancel</button>
+    </div>
+  </section>
+
+  <!-- 8. Grown-ups screen -->
+  <section id="screen-parent" class="screen scroll">
+    <div class="parent">
+      <div class="parent-head">
+        <h1>Fun With English: grown-ups</h1>
+        <button id="btn-parent-close" class="text-btn strong">Done</button>
+      </div>
+
+      <div class="panel">
+        <h2>How it works</h2>
+        <p>One game for both kids. Pick <b>🐣 Little</b> (single words, 2 pictures) or <b>🦁 Big</b> (more words, actions, in/on/under, phrases like “three red stars”, 3–4 pictures). Each level remembers its own words.</p>
+        <p>A session is about 5 minutes. New words come back the next day, then after 2, 4, 8 and 16 days, so they move into long-term memory. Wrong answers bring a word back sooner. Learned words fill the 🏠 house; tap them there to hear them again.</p>
+        <p>In 🦁 Big, easy words are checked first: a word answered right the first time counts as known and is not taught.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Settings</h2>
+        <label class="row"><span>🎤 Say-it rounds (microphone, nothing is saved or sent)</span><input type="checkbox" id="set-mic"></label>
+        <p id="mic-missing" class="note hidden">This device doesn't allow recording here, so say-it rounds are skipped.</p>
+        <div class="row"><span>Session length</span>
+          <div class="seg" id="set-len">
+            <button data-len="short">Short</button><button data-len="normal">Normal</button><button data-len="long">Long</button>
+          </div>
+        </div>
+        <div class="row"><span>Voice</span>
+          <span class="voice-pick"><select id="voice-select"></select><button id="btn-voice-test" class="text-btn">▶ Test</button></span>
+        </div>
+        <p class="note">Tip: on the iPad, Settings → Accessibility → Spoken Content → Voices → English lets you download an “Enhanced” or “Premium” voice. It sounds much better and is picked automatically.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Progress</h2>
+        <div id="parent-stats" class="stats"></div>
+        <div id="parent-words"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Start over</h2>
+        <div class="reset-row">
+          <button class="danger-btn" data-reset="little">Reset 🐣 Little</button>
+          <button class="danger-btn" data-reset="big">Reset 🦁 Big</button>
+        </div>
+      </div>
+      <p class="version">Fun With English v<span id="app-version"></span></p>
+    </div>
+  </section>
+
+  <div id="fx" class="fx" aria-hidden="true"></div>
+
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
